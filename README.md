@@ -9,7 +9,7 @@ PostgreSQL からのデータ取得は **SQL ポーリング方式** (CDC なし
 PostgreSQL
     │
     │  JDBC Source Connector (SQL ポーリング / 10秒間隔)
-    │  mode: timestamp+incrementing
+    │  mode: timestamp  (timestamp.column.name: updated_at)
     │  SMT: ValueToKey で id をメッセージキーに抽出
     ▼
 Kafka (Confluent Platform)
@@ -238,12 +238,12 @@ bash scripts/add-test-data.sh
 
 ## ポーリングモードの説明
 
-JDBC Source Connector は `mode: timestamp+incrementing` を使用しています。
+JDBC Source Connector は `mode: timestamp` を使用しています（`timestamp.column.name: updated_at`）。
 
 | モード | 動作 | 適したケース |
 |---|---|---|
 | `incrementing` | `id` の増分のみ追跡（INSERT のみ検出） | 追記専用テーブル |
-| `timestamp` | `updated_at` の変更を追跡（UPDATE も検出） | 更新があるテーブル |
+| `timestamp` | `updated_at` の変更を追跡（UPDATE も検出）**← 本サンプルで使用** | 更新があるテーブル |
 | `timestamp+incrementing` | 両方を組み合わせ（推奨） | INSERT/UPDATE 両方検出 |
 | `bulk` | 毎回全件取得 | 小規模・変更検知不要 |
 
@@ -267,6 +267,7 @@ JDBC Source Connector は `mode: timestamp+incrementing` を使用していま�
 | パラメーター | 値 | 説明 |
 |---|---|---|
 | `upsertEnabled` | `true` | MERGE 文による upsert を有効化 |
+| `kafkaKeyFieldName` | `kafka_key` | Kafka メッセージキーを BigQuery テーブルのどのフィールドに対応付けるかを指定 |
 | `deleteEnabled` | `false` | Tombstone レコードによる DELETE を無効化（デフォルト） |
 | `mergeIntervalMs` | `60000` | MERGE 実行の最大間隔（ミリ秒）。60秒ごとに最低 1 回 MERGE |
 | `mergeRecordsThreshold` | `1000` | この件数に達したら即時 MERGE を実行 |
