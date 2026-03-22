@@ -72,9 +72,16 @@ WHEN NOT MATCHED THEN INSERT ...
 | Kafka Connect | `confluentinc/cp-kafka-connect:7.6.1` / Apache 2.0 | コネクタ実行基盤 |
 | Confluent Control Center | `confluentinc/cp-enterprise-control-center:7.6.1` / Confluent License | 監視 UI |
 | JDBC Source Connector | `confluentinc/kafka-connect-jdbc:10.7.4` / Apache 2.0 | PostgreSQL ポーリング |
-| BigQuery Sink Connector | `wepay/kafka-connect-bigquery:2.5.2` / Apache 2.0 | BigQuery 書き込み |
+| BigQuery Sink Connector | `wepay/kafka-connect-bigquery:2.6.0` / Confluent Community License | BigQuery upsert 書き込み |
 
-> **注意**: Confluent Control Center は評価・開発用途向けの Confluent ライセンスです。
+> **BigQuery Sink Connector について**: `wepay/kafka-connect-bigquery` は 2020 年末に WePay から Confluent 社へ移管されており、
+> 現在は Confluent 社が [GitHub](https://github.com/confluentinc/kafka-connect-bigquery) でメンテナンスしています。
+> Confluent Hub のパッケージ ID は引き続き `wepay/kafka-connect-bigquery` です。
+> ライセンスは **Confluent Community License** (非 SaaS での利用は無償)。
+>
+> **Confluent BigQuery Sink V2** (Storage Write API 使用) は Confluent Cloud 専用であり、Docker Compose のセルフマネージド環境では使用できません。
+>
+> **Confluent Control Center** は評価・開発用途向けの Confluent ライセンスです。
 > 本番利用には [ライセンス条件](https://www.confluent.io/confluent-community-license/) を確認してください。
 > Control Center が不要な場合は `docker-compose.yml` から該当サービスを削除できます。
 
