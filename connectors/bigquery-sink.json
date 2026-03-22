@@ -3,27 +3,22 @@
   "config": {
     "connector.class": "com.wepay.kafka.connect.bigquery.BigQuerySinkConnector",
     "tasks.max": "1",
-
     "topics": "postgres.orders",
-
     "project": "YOUR_GCP_PROJECT_ID",
     "defaultDataset": "YOUR_BIGQUERY_DATASET",
     "keyfile": "/etc/kafka/secrets/gcp-credentials.json",
-
     "sanitizeTopics": "true",
     "autoCreateTables": "true",
     "allowNewBigQueryFields": "true",
     "allowBigQueryRequiredFieldRelaxation": "true",
-
     "upsertEnabled": "true",
+    "kafkaKeyFieldName": "kafka_key",
     "deleteEnabled": "false",
     "mergeIntervalMs": "60000",
     "mergeRecordsThreshold": "1000",
-
     "bufferSize": "100000",
     "maxWriteSize": "10000",
     "tableWriteWait": "1000",
-
     "key.converter": "org.apache.kafka.connect.json.JsonConverter",
     "key.converter.schemas.enable": "true",
     "value.converter": "org.apache.kafka.connect.json.JsonConverter",
