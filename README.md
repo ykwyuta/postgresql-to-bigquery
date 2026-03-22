@@ -1,6 +1,6 @@
 # PostgreSQL → BigQuery データ同期サンプル
 
-Confluent Platform (ローカル) と OSS コネクタを使って、PostgreSQL のデータを BigQuery にリアルタイム同期するサンプルです。
+Confluent Platform (ローカル) と OSS コネクタを使って、PostgreSQL のデータを BigQuery に **upsert 同期** するサンプルです。
 PostgreSQL からのデータ取得は **SQL ポーリング方式** (CDC なし) で行います。
 
 ## アーキテクチャ
@@ -10,13 +10,56 @@ PostgreSQL
     │
     │  JDBC Source Connector (SQL ポーリング / 10秒間隔)
     │  mode: timestamp+incrementing
+    │  SMT: ValueToKey で id をメッセージキーに抽出
     ▼
 Kafka (Confluent Platform)
+    │  メッセージキー: { id }   ← BigQuery MERGE 条件に使用
     │
     │  BigQuery Sink Connector (wepay/kafka-connect-bigquery)
+    │  upsertEnabled: true  → MERGE 文で INSERT / UPDATE を自動判別
     ▼
-BigQuery
+BigQuery (upsert)
 ```
+
+## upsert の仕組み
+
+BigQuery への upsert には以下の 2 つの設定が連携して動作します。
+
+### 1. Kafka レコードキーの設定（JDBC Source Connector 側）
+
+BigQuery の MERGE 文はどの行を更新するかを識別するキーが必要です。
+JDBC Source Connector はデフォルトでキーなしのメッセージを送出するため、
+SMT (`ValueToKey`) を使って `id` フィールドをメッセージキーとして抽出します。
+
+```
+PostgreSQL レコード: { id: 1, product: "Widget A", amount: 29.98, ... }
+                                ↓  ValueToKey SMT
+Kafka メッセージキー: { id: 1 }
+Kafka メッセージバリュー: { id: 1, product: "Widget A", amount: 29.98, ... }
+```
+
+また、キーの構造を BigQuery コネクタが認識できるよう、JSON コンバーターの
+`schemas.enable: true` でスキーマ情報をメッセージに埋め込みます。
+
+### 2. BigQuery MERGE の実行（BigQuery Sink Connector 側）
+
+`upsertEnabled: true` を設定すると、コネクタは以下の動作をします。
+
+1. 受信レコードを BigQuery の **中間テーブル** (ステージングテーブル) に書き込む
+2. `mergeIntervalMs` (60秒) または `mergeRecordsThreshold` (1000件) のどちらかに達したら、本テーブルへ MERGE 文を実行する
+3. MERGE 条件: `キー (id)` が一致 → UPDATE、一致しない → INSERT
+
+```sql
+-- コネクタが内部的に実行するイメージ
+MERGE `dataset.postgres_orders` AS target
+USING staging_table AS source
+ON target.id = source.id
+WHEN MATCHED THEN UPDATE SET ...
+WHEN NOT MATCHED THEN INSERT ...
+```
+
+> **制約**: DELETE は SQL ポーリングでは検出できません。
+> 物理削除を同期したい場合は論理削除（`is_deleted` フラグ + `deleteEnabled: true`）を使用してください。
 
 ### 使用するコンポーネント
 
@@ -205,7 +248,28 @@ JDBC Source Connector は `mode: timestamp+incrementing` を使用していま�
 | `bulk` | 毎回全件取得 | 小規模・変更検知不要 |
 
 > **注意**: DELETE は SQL ポーリングでは検出できません。
-> DELETE を同期する場合は論理削除（`is_deleted` フラグ）を使用してください。
+> DELETE を同期する場合は論理削除（`is_deleted` フラグ + BigQuery Sink の `deleteEnabled: true`）を使用してください。
+
+## upsert 関連パラメーター
+
+### JDBC Source Connector (`connectors/postgres-source.json`)
+
+| パラメーター | 値 | 説明 |
+|---|---|---|
+| `transforms` | `extractKey` | SMT 名（任意の識別子） |
+| `transforms.extractKey.type` | `ValueToKey` | バリューのフィールドをキーに昇格させる SMT |
+| `transforms.extractKey.fields` | `id` | キーとして使用するフィールド名 |
+| `key.converter.schemas.enable` | `true` | スキーマをメッセージに埋め込む（MERGE 条件の認識に必須） |
+| `value.converter.schemas.enable` | `true` | 同上 |
+
+### BigQuery Sink Connector (`connectors/bigquery-sink.json`)
+
+| パラメーター | 値 | 説明 |
+|---|---|---|
+| `upsertEnabled` | `true` | MERGE 文による upsert を有効化 |
+| `deleteEnabled` | `false` | Tombstone レコードによる DELETE を無効化（デフォルト） |
+| `mergeIntervalMs` | `60000` | MERGE 実行の最大間隔（ミリ秒）。60秒ごとに最低 1 回 MERGE |
+| `mergeRecordsThreshold` | `1000` | この件数に達したら即時 MERGE を実行 |
 
 ## カスタマイズ
 

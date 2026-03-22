@@ -15,13 +15,18 @@
     "allowNewBigQueryFields": "true",
     "allowBigQueryRequiredFieldRelaxation": "true",
 
+    "upsertEnabled": "true",
+    "deleteEnabled": "false",
+    "mergeIntervalMs": "60000",
+    "mergeRecordsThreshold": "1000",
+
     "bufferSize": "100000",
     "maxWriteSize": "10000",
     "tableWriteWait": "1000",
 
     "key.converter": "org.apache.kafka.connect.json.JsonConverter",
-    "key.converter.schemas.enable": "false",
+    "key.converter.schemas.enable": "true",
     "value.converter": "org.apache.kafka.connect.json.JsonConverter",
-    "value.converter.schemas.enable": "false"
+    "value.converter.schemas.enable": "true"
   }
 }
