@@ -1,0 +1,27 @@
+{
+  "name": "bigquery-sink",
+  "config": {
+    "connector.class": "com.wepay.kafka.connect.bigquery.BigQuerySinkConnector",
+    "tasks.max": "1",
+
+    "topics": "postgres.orders",
+
+    "project": "YOUR_GCP_PROJECT_ID",
+    "defaultDataset": "YOUR_BIGQUERY_DATASET",
+    "keyfile": "/etc/kafka/secrets/gcp-credentials.json",
+
+    "sanitizeTopics": "true",
+    "autoCreateTables": "true",
+    "allowNewBigQueryFields": "true",
+    "allowBigQueryRequiredFieldRelaxation": "true",
+
+    "bufferSize": "100000",
+    "maxWriteSize": "10000",
+    "tableWriteWait": "1000",
+
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false"
+  }
+}
